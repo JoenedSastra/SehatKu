@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1068009622135",
+    "project_id": "sehatku-5e17d",
+    "storage_bucket": "sehatku-5e17d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1068009622135:android:9b723faf1c99ec94c09472",
+        "android_client_info": {
+          "package_name": "com.example.sehatku"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBV1cooyHXus1BJaa7jwRpH9FGBbUTrwKs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
