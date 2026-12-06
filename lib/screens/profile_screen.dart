@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/health_controller.dart';
+import '../controllers/settings_controller.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/local_database_service.dart';
 import '../services/notification_service.dart';
@@ -139,6 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? Get.find<AuthController>()
         : Get.put(AuthController(), permanent: true);
     final health = Get.find<HealthController>();
+    final settings = Get.find<SettingsController>();
     return Scaffold(
       appBar: AppBar(title: const Text('Profil & Pengaturan')),
       body: ListView(
@@ -198,6 +200,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Card(
             child: Column(
               children: [
+                Obx(() => SwitchListTile(
+                      secondary: const Icon(Icons.dark_mode_outlined),
+                      title: const Text('Mode Gelap'),
+                      subtitle: const Text('Tersimpan otomatis di perangkat'),
+                      value: settings.isDarkMode.value,
+                      onChanged: settings.toggleDarkMode,
+                    )),
                 ListTile(leading: const Icon(Icons.flag_outlined), title: const Text('Target kesehatan'), subtitle: const Text('Atur target air dan olahraga'), onTap: () => Get.snackbar('Target', 'Pengaturan target tersedia pada tab Tracker.')),
                 ListTile(
                   leading: const Icon(Icons.tips_and_updates_outlined),

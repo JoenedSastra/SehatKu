@@ -15,7 +15,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override void dispose() { name.dispose(); email.dispose(); password.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Obx(() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Container(height: 76, width: 76, decoration: BoxDecoration(color: AppTheme.green.withValues(alpha: .12), borderRadius: BorderRadius.circular(24)), child: const Icon(Icons.favorite, color: AppTheme.green, size: 42)),
-    const SizedBox(height: 22), Text(controller.isRegister.value ? 'Buat akun SehatKu' : 'Selamat datang di SehatKu', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, color: AppTheme.ink)),
+    const SizedBox(height: 22), Text(controller.isRegister.value ? 'Buat akun SehatKu' : 'Selamat datang di SehatKu', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
     const SizedBox(height: 8), Text('Mulai bangun kebiasaan sehat setiap hari.', style: TextStyle(color: Colors.grey.shade600)), const SizedBox(height: 28),
     if (controller.isRegister.value) ...[TextField(controller: name, decoration: const InputDecoration(labelText: 'Nama lengkap', prefixIcon: Icon(Icons.person_outline))), const SizedBox(height: 12)],
     TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined))), const SizedBox(height: 12),

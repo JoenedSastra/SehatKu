@@ -1,15 +1,19 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'app/app_theme.dart';
 import 'app/routes.dart';
+import 'bindings/settings_binding.dart';
 import 'controllers/auth_controller.dart';
+import 'controllers/settings_controller.dart';
 import 'services/local_database_service.dart';
 import 'services/notification_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await GetStorage.init(); // wajib sebelum GetStorage dipakai
   await LocalDatabaseService.instance.database;
   await NotificationService.instance.initialize();
   try {
@@ -26,11 +30,19 @@ class SehatKuApp extends StatelessWidget {
   const SehatKuApp({super.key});
 
   @override
-  Widget build(BuildContext context) => GetMaterialApp(
-        title: 'SehatKu',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        initialRoute: Routes.login,
-        getPages: AppPages.pages,
-      );
+  Widget build(BuildContext context) {
+    // Baca preferensi tersimpan supaya tema langsung sesuai saat app dibuka.
+    final isDark = GetStorage().read<bool>(SettingsController.darkModeKey) ?? false;
+
+    return GetMaterialApp(
+      title: 'SehatKu',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+      initialBinding: SettingsBinding(),
+      initialRoute: Routes.login,
+      getPages: AppPages.pages,
+    );
+  }
 }
