@@ -1,0 +1,203 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: users
+    // Document ID: {userId} (must match authenticated Firebase Auth UID)
+    // Fields:
+    //   - name: string (required, 1..100 chars) - User display name
+    //   - email: string (required, 3..254 chars, valid email) - User email address (PII)
+    //   - createdAt: timestamp (required, immutable, serverTimestamp on create)
+    //
+    // Collection: users/{userId}/health_entries
+    // Document ID: {entryId} (auto-generated)
+    // Fields:
+    //   - type: string (required, 'water' | 'workout') - Entry category
+    //   - title: string (required, 1..100 chars) - Activity or drink label
+    //   - amount: number (required, > 0 && <= 100000) - Quantity (ml or minutes)
+    //   - unit: string (required, 1..20 chars) - Measurement unit
+    //   - createdAt: timestamp (required, immutable) - Client entry timestamp
+    //
+    // Collection: users/{userId}/bookings
+    // Document ID: {bookingId} (auto-generated)
+    // Fields:
+    //   - consultant: string (required, 1..100 chars) - Selected consultant
+    //   - date: timestamp (required) - Scheduled consultation date
+    //   - note: string (required, 0..500 chars) - Optional user note (empty string allowed)
+    //   - status: string (required, 'Menunggu' on create; 'Menunggu' | 'Dibatalkan' on update)
+    //   - createdAt: timestamp (required, immutable, serverTimestamp on create)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (for user-owned documents)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if user is owner based on document's uid field
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Verify UID hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string length
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate that a value is positive
+    function isPositive(field) {
+      return request.resource.data[field] is number &&
+        request.resource.data[field] > 0;
+    }
+
+    // Validate optional string (if present, must be string and within length)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate that a timestamp is recent (within the last 5 minutes)
+    function isRecent(time) {
+      return time is timestamp &&
+        time > request.time - duration.value(5, 'm') &&
+        time <= request.time;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['name', 'email', 'createdAt']) &&
+        hasOnlyAllowedFields(['name', 'email', 'createdAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        isValidEmail(data.email) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidHealthEntry(data) {
+      return hasRequiredFields(['type', 'title', 'amount', 'unit', 'createdAt']) &&
+        hasOnlyAllowedFields(['type', 'title', 'amount', 'unit', 'createdAt']) &&
+        data.type is string && data.type in ['water', 'workout'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.amount is number && data.amount > 0 && data.amount <= 100000 &&
+        data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return hasRequiredFields(['consultant', 'date', 'note', 'status', 'createdAt']) &&
+        hasOnlyAllowedFields(['consultant', 'date', 'note', 'status', 'createdAt']) &&
+        data.consultant is string && data.consultant.size() >= 1 && data.consultant.size() <= 100 &&
+        data.date is timestamp &&
+        data.note is string && data.note.size() <= 500 &&
+        data.status is string && data.status in ['Menunggu', 'Dibatalkan'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBookingStatusTransition() {
+      return request.resource.data.status == resource.data.status ||
+        (resource.data.status == 'Menunggu' && request.resource.data.status == 'Dibatalkan');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private user profile documents (contains PII: email)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwner(userId);
+
+      // User's private health tracking entries (water & workout logs)
+      match /health_entries/{entryId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidHealthEntry(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidHealthEntry(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      // User's private consultation bookings
+      match /bookings/{bookingId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidBooking(request.resource.data) &&
+          request.resource.data.status == 'Menunggu' &&
+          request.resource.data.createdAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidBooking(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']) &&
+          isValidBookingStatusTransition();
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
