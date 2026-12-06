@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'app/app_theme.dart';
 import 'app/routes.dart';
+import 'controllers/auth_controller.dart';
 import 'services/local_database_service.dart';
 import 'services/notification_service.dart';
 import 'firebase_options.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
     // Firebase dapat dikonfigurasi setelah menjalankan `flutterfire configure`.
     debugPrint('Firebase belum dikonfigurasi: $e');
   }
+  Get.put(AuthController(), permanent: true);
   runApp(const SehatKuApp());
 }
 

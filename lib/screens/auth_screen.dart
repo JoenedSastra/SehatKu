@@ -8,7 +8,9 @@ class AuthScreen extends StatefulWidget {
   @override State<AuthScreen> createState() => _AuthScreenState();
 }
 class _AuthScreenState extends State<AuthScreen> {
-  final controller = Get.put(AuthController());
+  final controller = Get.isRegistered<AuthController>()
+      ? Get.find<AuthController>()
+      : Get.put(AuthController(), permanent: true);
   final name = TextEditingController(); final email = TextEditingController(); final password = TextEditingController();
   @override void dispose() { name.dispose(); email.dispose(); password.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Obx(() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

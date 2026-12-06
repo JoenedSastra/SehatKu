@@ -28,4 +28,36 @@ class CloudSyncService {
       'status': 'Menunggu', 'createdAt': FieldValue.serverTimestamp(),
     });
   }
+
+  Future<void> saveProfilePhoto(String? base64Photo) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final docRef = _db.collection('users').doc(user.uid);
+    final snap = await docRef.get();
+    final value = base64Photo ?? '';
+    if (snap.exists) {
+      await docRef.update({'photoBase64': value});
+    } else {
+      final name = (user.displayName?.trim().isNotEmpty ?? false)
+          ? user.displayName!.trim()
+          : 'Pengguna SehatKu';
+      final email = (user.email?.trim().isNotEmpty ?? false)
+          ? user.email!.trim()
+          : 'user@sehatku.app';
+      await docRef.set({
+        'name': name,
+        'email': email,
+        'createdAt': FieldValue.serverTimestamp(),
+        'photoBase64': value,
+      });
+    }
+  }
+
+  Future<String?> fetchProfilePhoto() async {
+    final uid = _uid;
+    if (uid == null) return null;
+    final snap = await _db.collection('users').doc(uid).get();
+    final val = snap.data()?['photoBase64'] as String?;
+    return (val == null || val.isEmpty) ? null : val;
+  }
 }

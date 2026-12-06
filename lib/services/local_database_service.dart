@@ -11,6 +11,7 @@ class LocalDatabaseService {
   int _nextId = 1;
   final List<HealthEntry> _memEntries = [];
   final List<Map<String, Object?>> _memBookings = [];
+  final Map<String, String> _memPhotos = {};
   int _memWaterTarget = 2000;
   int _memWorkoutTarget = 30;
 
@@ -38,7 +39,14 @@ class LocalDatabaseService {
           id INTEGER PRIMARY KEY AUTOINCREMENT, water_target INTEGER NOT NULL,
           workout_target INTEGER NOT NULL
         )''');
+        await db.execute('''CREATE TABLE IF NOT EXISTS profile_photo (
+          uid TEXT PRIMARY KEY, photo_base64 TEXT NOT NULL
+        )''');
         await db.insert('goals', {'water_target': 2000, 'workout_target': 30});
+      }, onOpen: (db) async {
+        await db.execute('''CREATE TABLE IF NOT EXISTS profile_photo (
+          uid TEXT PRIMARY KEY, photo_base64 TEXT NOT NULL
+        )''');
       });
       return _db;
     } catch (e) {
@@ -125,5 +133,35 @@ class LocalDatabaseService {
       return List<Map<String, Object?>>.from(_memBookings);
     }
     return db.query('bookings', orderBy: 'date DESC');
+  }
+
+  Future<void> saveProfilePhoto(String uid, String? base64Photo) async {
+    final db = await database;
+    if (db == null) {
+      if (base64Photo == null || base64Photo.isEmpty) {
+        _memPhotos.remove(uid);
+      } else {
+        _memPhotos[uid] = base64Photo;
+      }
+      return;
+    }
+    if (base64Photo == null || base64Photo.isEmpty) {
+      await db.delete('profile_photo', where: 'uid = ?', whereArgs: [uid]);
+    } else {
+      await db.insert(
+        'profile_photo',
+        {'uid': uid, 'photo_base64': base64Photo},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+  }
+
+  Future<String?> getProfilePhoto(String uid) async {
+    final db = await database;
+    if (db == null) return _memPhotos[uid];
+    final rows = await db.query('profile_photo', where: 'uid = ?', whereArgs: [uid], limit: 1);
+    if (rows.isEmpty) return null;
+    final val = rows.first['photo_base64'] as String?;
+    return (val == null || val.isEmpty) ? null : val;
   }
 }

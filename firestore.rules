@@ -15,6 +15,7 @@ service cloud.firestore {
     //   - name: string (required, 1..100 chars) - User display name
     //   - email: string (required, 3..254 chars, valid email) - User email address (PII)
     //   - createdAt: timestamp (required, immutable, serverTimestamp on create)
+    //   - photoBase64: string (optional, 0..700000 chars) - Resized profile photo base64 string
     //
     // Collection: users/{userId}/health_entries
     // Document ID: {entryId} (auto-generated)
@@ -50,23 +51,6 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Check if user is owner based on document's uid field
-    function isDocOwner() {
-      return isAuthenticated() && request.auth.uid == resource.data.uid;
-    }
-
-    // Verify UID hasn't been tampered with on create
-    function uidUnchanged() {
-      return !('uid' in request.resource.data) ||
-        request.resource.data.uid == request.auth.uid;
-    }
-
-    // Ensure uid field is not modified on update
-    function uidNotModified() {
-      return !('uid' in request.resource.data) ||
-        request.resource.data.uid == resource.data.uid;
-    }
-
     // Validate required fields exist
     function hasRequiredFields(fields) {
       return request.resource.data.keys().hasAll(fields);
@@ -77,43 +61,23 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(fields);
     }
 
-    // Validate string length
-    function validStringLength(field, minLen, maxLen) {
-      return request.resource.data[field] is string &&
-        request.resource.data[field].size() >= minLen &&
-        request.resource.data[field].size() <= maxLen;
-    }
-
     // Validate email format
     function isValidEmail(email) {
       return email is string &&
         email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
-    // Validate that a value is positive
-    function isPositive(field) {
-      return request.resource.data[field] is number &&
-        request.resource.data[field] > 0;
-    }
-
     // Validate optional string (if present, must be string and within length)
-    function isValidOptionalString(field, minLen, maxLen) {
-      return !(field in request.resource.data) ||
-        (request.resource.data[field] is string &&
-         request.resource.data[field].size() >= minLen &&
-         request.resource.data[field].size() <= maxLen);
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
     }
 
     // Validate that immutable fields have not changed on update
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
-    }
-
-    // Validate that a timestamp is recent (within the last 5 minutes)
-    function isRecent(time) {
-      return time is timestamp &&
-        time > request.time - duration.value(5, 'm') &&
-        time <= request.time;
     }
 
     // ===============================================================
@@ -122,11 +86,12 @@ service cloud.firestore {
 
     function isValidUser(data) {
       return hasRequiredFields(['name', 'email', 'createdAt']) &&
-        hasOnlyAllowedFields(['name', 'email', 'createdAt']) &&
+        hasOnlyAllowedFields(['name', 'email', 'createdAt', 'photoBase64']) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
         isValidEmail(data.email) &&
-        data.createdAt is timestamp;
+        data.createdAt is timestamp &&
+        isValidOptionalString(data, 'photoBase64', 0, 700000);
     }
 
     function isValidHealthEntry(data) {
