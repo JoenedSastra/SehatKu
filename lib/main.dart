@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -23,11 +24,30 @@ Future<void> main() async {
     debugPrint('Firebase belum dikonfigurasi: $e');
   }
   Get.put(AuthController(), permanent: true);
-  runApp(const SehatKuApp());
+  final startRoute = await _startRoute();
+  runApp(SehatKuApp(initialRoute: startRoute));
+}
+
+/// Auto-login: kalau Firebase masih menyimpan sesi pengguna,
+/// langsung ke Beranda. Kalau tidak, mulai dari halaman Login.
+Future<String> _startRoute() async {
+  if (Firebase.apps.isEmpty) return Routes.login;
+  try {
+    // authStateChanges().first menunggu sesi dipulihkan (penting di web).
+    final user = await FirebaseAuth.instance
+        .authStateChanges()
+        .first
+        .timeout(const Duration(seconds: 5));
+    return user != null ? Routes.home : Routes.login;
+  } catch (e) {
+    debugPrint('Gagal membaca sesi login: $e');
+    return Routes.login;
+  }
 }
 
 class SehatKuApp extends StatelessWidget {
-  const SehatKuApp({super.key});
+  final String initialRoute;
+  const SehatKuApp({super.key, this.initialRoute = Routes.login});
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +61,7 @@ class SehatKuApp extends StatelessWidget {
       darkTheme: AppTheme.dark,
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
       initialBinding: SettingsBinding(),
-      initialRoute: Routes.login,
+      initialRoute: initialRoute,
       getPages: AppPages.pages,
     );
   }
