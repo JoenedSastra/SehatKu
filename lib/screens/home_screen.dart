@@ -4,20 +4,43 @@ import 'package:get/get.dart';
 import '../controllers/health_controller.dart';
 import '../services/notification_service.dart';
 
+/// Palet warna Beranda. Mengikuti tema aktif (terang/gelap), jadi tidak
+/// ada lagi warna tetap yang membuat Beranda selalu terang.
+class _Pal {
+  final bool dark;
+  const _Pal(this.dark);
+
+  factory _Pal.of(BuildContext context) =>
+      _Pal(Theme.of(context).brightness == Brightness.dark);
+
+  Color get ink => dark ? const Color(0xFFE6F1EC) : const Color(0xFF17352E);
+  Color get muted => dark ? const Color(0xFF9DB3AA) : const Color(0xFF71847D);
+  Color get canvas => dark ? const Color(0xFF101A17) : const Color(0xFFF4F8F5);
+  Color get card => dark ? const Color(0xFF1A2A25) : Colors.white;
+  Color get border => dark ? const Color(0xFF263B34) : const Color(0xFFEAF0EC);
+  Color get track => dark ? const Color(0xFF263B34) : const Color(0xFFF0F3F1);
+  Color get ring => dark ? const Color(0xFF263B34) : const Color(0xFFEAF2ED);
+  Color get tipBg => dark ? const Color(0xFF17302A) : const Color(0xFFEAF5EF);
+  Color get tipIconBg =>
+      dark ? const Color(0xFF22403A) : Colors.white.withOpacity(0.85);
+  Color get tipText => dark ? const Color(0xFFA9C2B7) : const Color(0xFF5D756A);
+  Color get waterTint => dark ? const Color(0xFF1B3446) : const Color(0xFFE8F4FC);
+  Color get workoutTint => dark ? const Color(0xFF3A2C1D) : const Color(0xFFFFF1E4);
+  Color get emptyIcon => dark ? const Color(0xFF5E7A6F) : const Color(0xFF9AAFA4);
+}
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   static const Color _green = Color(0xFF16866A);
-  static const Color _dark = Color(0xFF17352E);
-  static const Color _muted = Color(0xFF71847D);
-  static const Color _canvas = Color(0xFFF4F8F5);
 
   @override
   Widget build(BuildContext context) {
     final c = Get.find<HealthController>();
+    final p = _Pal.of(context);
 
     return Scaffold(
-      backgroundColor: _canvas,
+      backgroundColor: p.canvas,
       body: Obx(
         () => RefreshIndicator(
           color: _green,
@@ -26,23 +49,24 @@ class HomeScreen extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
             children: [
-              _topBar(context),
+              _topBar(context, p),
               const SizedBox(height: 22),
               _welcomeCard(context),
               const SizedBox(height: 22),
-              _sectionHeading('Ringkasan hari ini', 'Pantau kebiasaan sehatmu'),
+              _sectionHeading(p, 'Ringkasan hari ini', 'Pantau kebiasaan sehatmu'),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: _metricCard(
+                      p: p,
                       title: 'Air minum',
                       value: _formatNumber(c.waterToday),
                       unit: 'ml',
                       target: 'Target ${_formatNumber(c.waterTarget.value)} ml',
                       icon: Icons.water_drop_rounded,
                       color: const Color(0xFF398ED0),
-                      tint: const Color(0xFFE8F4FC),
+                      tint: p.waterTint,
                       progress: c.waterTarget.value <= 0
                           ? 0
                           : c.waterToday / c.waterTarget.value,
@@ -51,13 +75,14 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _metricCard(
+                      p: p,
                       title: 'Olahraga',
                       value: '${c.workoutToday}',
                       unit: 'menit',
                       target: 'Target ${c.workoutTarget.value} menit',
                       icon: Icons.directions_run_rounded,
                       color: const Color(0xFFE18A42),
-                      tint: const Color(0xFFFFF1E4),
+                      tint: p.workoutTint,
                       progress: c.workoutTarget.value <= 0
                           ? 0
                           : c.workoutToday / c.workoutTarget.value,
@@ -66,17 +91,17 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 22),
-              _sectionHeading('Target kesehatan', 'Sedikit demi sedikit, jadi lebih baik'),
+              _sectionHeading(p, 'Target kesehatan', 'Sedikit demi sedikit, jadi lebih baik'),
               const SizedBox(height: 12),
-              _targetCard(c),
+              _targetCard(p, c),
               const SizedBox(height: 22),
-              _sectionHeading('Inspirasi hari ini', 'Tips sederhana untuk tubuh lebih sehat'),
+              _sectionHeading(p, 'Inspirasi hari ini', 'Tips sederhana untuk tubuh lebih sehat'),
               const SizedBox(height: 12),
-              _tipCard(),
+              _tipCard(p),
               const SizedBox(height: 22),
-              _sectionHeading('Aktivitas terbaru', 'Catatan kesehatanmu'),
+              _sectionHeading(p, 'Aktivitas terbaru', 'Catatan kesehatanmu'),
               const SizedBox(height: 12),
-              _activityCard(c),
+              _activityCard(p, c),
             ],
           ),
         ),
@@ -84,7 +109,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _topBar(BuildContext context) {
+  Widget _topBar(BuildContext context, _Pal p) {
     return Row(
       children: [
         Container(
@@ -97,14 +122,14 @@ class HomeScreen extends StatelessWidget {
           child: const Icon(Icons.favorite_rounded, color: _green, size: 25),
         ),
         const SizedBox(width: 11),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'SehatKu',
                 style: TextStyle(
-                  color: _dark,
+                  color: p.ink,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
@@ -112,13 +137,13 @@ class HomeScreen extends StatelessWidget {
               ),
               Text(
                 'Teman hidup sehatmu',
-                style: TextStyle(color: _muted, fontSize: 12),
+                style: TextStyle(color: p.muted, fontSize: 12),
               ),
             ],
           ),
         ),
         Material(
-          color: Colors.white,
+          color: p.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -129,13 +154,15 @@ class HomeScreen extends StatelessWidget {
               title: 'Waktunya sehat!',
               body: 'Jangan lupa minum air dan bergerak.',
             ),
-            icon: const Icon(Icons.notifications_none_rounded, color: _dark),
+            icon: Icon(Icons.notifications_none_rounded, color: p.ink),
           ),
         ),
       ],
     );
   }
 
+  // Kartu sambutan memakai gradasi hijau dengan teks putih,
+  // sudah terbaca baik di mode terang maupun gelap.
   Widget _welcomeCard(BuildContext context) {
     final hour = DateTime.now().hour;
     final greeting = hour < 11
@@ -235,25 +262,26 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionHeading(String title, String subtitle) {
+  Widget _sectionHeading(_Pal p, String title, String subtitle) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: const TextStyle(
-            color: _dark,
+          style: TextStyle(
+            color: p.ink,
             fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 3),
-        Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
+        Text(subtitle, style: TextStyle(color: p.muted, fontSize: 11)),
       ],
     );
   }
 
   Widget _metricCard({
+    required _Pal p,
     required String title,
     required String value,
     required String unit,
@@ -267,9 +295,9 @@ class HomeScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.card,
         borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: const Color(0xFFEAF0EC)),
+        border: Border.all(color: p.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +309,7 @@ class HomeScreen extends StatelessWidget {
             child: Icon(icon, color: color, size: 21),
           ),
           const SizedBox(height: 13),
-          Text(title, style: const TextStyle(color: _muted, fontSize: 12)),
+          Text(title, style: TextStyle(color: p.muted, fontSize: 12)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -291,8 +319,8 @@ class HomeScreen extends StatelessWidget {
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
-                    color: _dark,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 23,
                     fontWeight: FontWeight.w800,
                   ),
@@ -300,7 +328,7 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(width: 4),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),
-                  child: Text(unit, style: const TextStyle(color: _muted, fontSize: 10)),
+                  child: Text(unit, style: TextStyle(color: p.muted, fontSize: 10)),
                 ),
               ],
             ),
@@ -320,14 +348,14 @@ class HomeScreen extends StatelessWidget {
             target,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _muted, fontSize: 9),
+            style: TextStyle(color: p.muted, fontSize: 9),
           ),
         ],
       ),
     );
   }
 
-  Widget _targetCard(HealthController c) {
+  Widget _targetCard(_Pal p, HealthController c) {
     final waterProgress = c.waterTarget.value <= 0
         ? 0.0
         : (c.waterToday / c.waterTarget.value).clamp(0.0, 1.0);
@@ -339,9 +367,9 @@ class HomeScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFEAF0EC)),
+        border: Border.all(color: p.border),
       ),
       child: Column(
         children: [
@@ -351,14 +379,14 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Pencapaianmu',
-                      style: TextStyle(color: _dark, fontWeight: FontWeight.w800, fontSize: 14),
+                      style: TextStyle(color: p.ink, fontWeight: FontWeight.w800, fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${(total * 100).round()}% dari target harian',
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: TextStyle(color: p.muted, fontSize: 11),
                     ),
                   ],
                 ),
@@ -372,13 +400,13 @@ class HomeScreen extends StatelessWidget {
                     CircularProgressIndicator(
                       value: total,
                       strokeWidth: 6,
-                      backgroundColor: const Color(0xFFEAF2ED),
+                      backgroundColor: p.ring,
                       valueColor: const AlwaysStoppedAnimation<Color>(_green),
                     ),
                     Center(
                       child: Text(
                         '${(total * 100).round()}%',
-                        style: const TextStyle(color: _dark, fontSize: 11, fontWeight: FontWeight.w800),
+                        style: TextStyle(color: p.ink, fontSize: 11, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ],
@@ -387,21 +415,21 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          _targetLine('Air minum', '${_formatNumber(c.waterToday)} / ${_formatNumber(c.waterTarget.value)} ml', waterProgress, const Color(0xFF398ED0)),
+          _targetLine(p, 'Air minum', '${_formatNumber(c.waterToday)} / ${_formatNumber(c.waterTarget.value)} ml', waterProgress, const Color(0xFF398ED0)),
           const SizedBox(height: 14),
-          _targetLine('Olahraga', '${c.workoutToday} / ${c.workoutTarget.value} menit', workoutProgress, const Color(0xFFE18A42)),
+          _targetLine(p, 'Olahraga', '${c.workoutToday} / ${c.workoutTarget.value} menit', workoutProgress, const Color(0xFFE18A42)),
         ],
       ),
     );
   }
 
-  Widget _targetLine(String label, String value, double progress, Color color) {
+  Widget _targetLine(_Pal p, String label, String value, double progress, Color color) {
     return Column(
       children: [
         Row(
           children: [
-            Expanded(child: Text(label, style: const TextStyle(color: _dark, fontSize: 11, fontWeight: FontWeight.w600))),
-            Text(value, style: const TextStyle(color: _muted, fontSize: 10)),
+            Expanded(child: Text(label, style: TextStyle(color: p.ink, fontSize: 11, fontWeight: FontWeight.w600))),
+            Text(value, style: TextStyle(color: p.muted, fontSize: 10)),
           ],
         ),
         const SizedBox(height: 7),
@@ -410,7 +438,7 @@ class HomeScreen extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 7,
-            backgroundColor: const Color(0xFFF0F3F1),
+            backgroundColor: p.track,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
@@ -418,11 +446,11 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _tipCard() {
+  Widget _tipCard(_Pal p) {
     return Container(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF5EF),
+        color: p.tipBg,
         borderRadius: BorderRadius.circular(21),
       ),
       child: Row(
@@ -432,21 +460,21 @@ class HomeScreen extends StatelessWidget {
             height: 43,
             width: 43,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.85),
+              color: p.tipIconBg,
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(Icons.wb_sunny_outlined, color: _green, size: 23),
           ),
           const SizedBox(width: 13),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Jaga tubuh tetap terhidrasi', style: TextStyle(color: _dark, fontSize: 13, fontWeight: FontWeight.w800)),
-                SizedBox(height: 5),
+                Text('Jaga tubuh tetap terhidrasi', style: TextStyle(color: p.ink, fontSize: 13, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 5),
                 Text(
                   'Minum air secara berkala sepanjang hari. Selingi aktivitas dengan berjalan atau peregangan ringan, dan jangan lupa istirahat cukup.',
-                  style: TextStyle(color: Color(0xFF5D756A), fontSize: 11, height: 1.5),
+                  style: TextStyle(color: p.tipText, fontSize: 11, height: 1.5),
                 ),
               ],
             ),
@@ -456,23 +484,23 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _activityCard(HealthController c) {
+  Widget _activityCard(_Pal p, HealthController c) {
     if (c.entries.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 25, horizontal: 18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: p.card,
           borderRadius: BorderRadius.circular(21),
-          border: Border.all(color: const Color(0xFFEAF0EC)),
+          border: Border.all(color: p.border),
         ),
-        child: const Column(
+        child: Column(
           children: [
-            Icon(Icons.event_note_rounded, color: Color(0xFF9AAFA4), size: 32),
-            SizedBox(height: 8),
-            Text('Belum ada aktivitas', style: TextStyle(color: _dark, fontWeight: FontWeight.w700, fontSize: 13)),
-            SizedBox(height: 4),
-            Text('Yuk, mulai catat air minum atau olahraga hari ini.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 11)),
+            Icon(Icons.event_note_rounded, color: p.emptyIcon, size: 32),
+            const SizedBox(height: 8),
+            Text('Belum ada aktivitas', style: TextStyle(color: p.ink, fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(height: 4),
+            Text('Yuk, mulai catat air minum atau olahraga hari ini.', textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 11)),
           ],
         ),
       );
@@ -480,9 +508,9 @@ class HomeScreen extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.card,
         borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: const Color(0xFFEAF0EC)),
+        border: Border.all(color: p.border),
       ),
       child: Column(
         children: c.entries.take(4).map((e) {
@@ -493,7 +521,7 @@ class HomeScreen extends StatelessWidget {
               height: 39,
               width: 39,
               decoration: BoxDecoration(
-                color: isWater ? const Color(0xFFE8F4FC) : const Color(0xFFFFF1E4),
+                color: isWater ? p.waterTint : p.workoutTint,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
@@ -502,11 +530,11 @@ class HomeScreen extends StatelessWidget {
                 size: 19,
               ),
             ),
-            title: Text(e.title, style: const TextStyle(color: _dark, fontSize: 12, fontWeight: FontWeight.w700)),
-            subtitle: Text(isWater ? 'Asupan cairan' : 'Aktivitas olahraga', style: const TextStyle(color: _muted, fontSize: 10)),
+            title: Text(e.title, style: TextStyle(color: p.ink, fontSize: 12, fontWeight: FontWeight.w700)),
+            subtitle: Text(isWater ? 'Asupan cairan' : 'Aktivitas olahraga', style: TextStyle(color: p.muted, fontSize: 10)),
             trailing: Text(
               '${e.amount.toInt()} ${e.unit}',
-              style: const TextStyle(color: _dark, fontSize: 11, fontWeight: FontWeight.w700),
+              style: TextStyle(color: p.ink, fontSize: 11, fontWeight: FontWeight.w700),
             ),
           );
         }).toList(),
