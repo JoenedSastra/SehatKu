@@ -10,11 +10,13 @@ import 'controllers/auth_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'services/local_database_service.dart';
 import 'services/notification_service.dart';
+import 'services/secure_storage_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await GetStorage.init(); // wajib sebelum GetStorage dipakai
+  await GetStorage.init(); // preferensi biasa (mode gelap)
+  await SecureStorageService.instance.load(); // token login (terenkripsi)
   await LocalDatabaseService.instance.database;
   await NotificationService.instance.initialize();
   try {
@@ -28,20 +30,32 @@ Future<void> main() async {
   runApp(SehatKuApp(initialRoute: startRoute));
 }
 
-/// Auto-login: kalau Firebase masih menyimpan sesi pengguna,
-/// langsung ke Beranda. Kalau tidak, mulai dari halaman Login.
+/// Auto-login: kalau sesi Firebase masih ada, perbarui token lalu ke Beranda.
+/// Kalau tidak, hapus token lama dan mulai dari halaman Login.
 Future<String> _startRoute() async {
-  if (Firebase.apps.isEmpty) return Routes.login;
+  final session = SecureStorageService.instance;
+  if (Firebase.apps.isEmpty) {
+    await session.clear();
+    return Routes.login;
+  }
   try {
     // authStateChanges().first menunggu sesi dipulihkan (penting di web).
     final user = await FirebaseAuth.instance
         .authStateChanges()
         .first
         .timeout(const Duration(seconds: 5));
-    return user != null ? Routes.home : Routes.login;
+    if (user == null) {
+      await session.clear();
+      return Routes.login;
+    }
+    final token = await user.getIdToken(); // token segar
+    if (token != null) await session.saveToken(token);
+    return session.hasToken ? Routes.home : Routes.login;
   } catch (e) {
     debugPrint('Gagal membaca sesi login: $e');
-    return Routes.login;
+    // Misalnya sedang offline: tetap masuk kalau sesi dan token masih ada.
+    final stillIn = FirebaseAuth.instance.currentUser != null && session.hasToken;
+    return stillIn ? Routes.home : Routes.login;
   }
 }
 

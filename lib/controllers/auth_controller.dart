@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:get/get.dart';
 import '../services/auth_service.dart';
+import '../services/secure_storage_service.dart';
 import '../app/routes.dart';
 
 class AuthController extends GetxController {
@@ -19,6 +20,10 @@ class AuthController extends GetxController {
       } else {
         await service.login(email, password);
       }
+      // Simpan token login di penyimpanan aman (flutter_secure_storage).
+      final token = await service.currentUser?.getIdToken();
+      if (token == null) throw Exception('Token login tidak tersedia.');
+      await SecureStorageService.instance.saveToken(token);
       Get.offAllNamed(Routes.home);
     } on FirebaseException catch (e) {
       Get.snackbar('Autentikasi gagal', _friendlyError(e));
@@ -54,6 +59,7 @@ class AuthController extends GetxController {
   }
   Future<void> logout() async {
     try { await service.logout(); } catch (_) {}
+    await SecureStorageService.instance.clear(); // hapus token saat keluar
     Get.offAllNamed(Routes.login);
   }
 }

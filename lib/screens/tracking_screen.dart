@@ -120,12 +120,52 @@ class TrackingScreen extends StatelessWidget {
 
   Future<void> _addWorkout(BuildContext context, HealthController c, String name) async {
     final ctrl = TextEditingController(text: '20');
-    final result = await showDialog<int>(context: context, builder: (_) => AlertDialog(title: Text(name), content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Durasi (menit)')), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')), FilledButton(onPressed: () => Navigator.pop(context, int.tryParse(ctrl.text)), child: const Text('Simpan'))]));
+    final result = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(name),
+        content: TextField(
+            controller: ctrl, autofocus: true, keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Durasi (menit)')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(ctrl.text)), child: const Text('Simpan')),
+        ],
+      ),
+    );
     if (result != null && result > 0) await c.addWorkout(name, result);
   }
+
   Future<void> _editGoals(BuildContext context, HealthController c) async {
-    final water = TextEditingController(text: '${c.waterTarget}'); final workout = TextEditingController(text: '${c.workoutTarget}');
-    final ok = await showDialog<bool>(context: context, builder: (_) => AlertDialog(title: const Text('Atur target harian'), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: water, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Air (ml)')), TextField(controller: workout, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Olahraga (menit)'))]), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Simpan'))]));
-    if (ok == true) await c.saveGoals(int.tryParse(water.text) ?? 2000, int.tryParse(workout.text) ?? 30);
+    final water = TextEditingController(text: '${c.waterTarget.value}');
+    final workout = TextEditingController(text: '${c.workoutTarget.value}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Atur target harian'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              controller: water, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Air (ml)')),
+          const SizedBox(height: 12),
+          TextField(
+              controller: workout, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Olahraga (menit)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    // Input kosong atau tidak valid tidak lagi mengembalikan target ke 2000/30;
+    // nilai lama dipertahankan.
+    final w = int.tryParse(water.text);
+    final k = int.tryParse(workout.text);
+    await c.saveGoals(
+      (w != null && w > 0) ? w : c.waterTarget.value,
+      (k != null && k > 0) ? k : c.workoutTarget.value,
+    );
   }
 }

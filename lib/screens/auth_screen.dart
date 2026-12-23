@@ -22,6 +22,5 @@ class _AuthScreenState extends State<AuthScreen> {
     TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password (minimal 6 karakter)', prefixIcon: Icon(Icons.lock_outline))), const SizedBox(height: 22),
     FilledButton(onPressed: controller.loading.value ? null : () => controller.submit(name: name.text, email: email.text, password: password.text), child: controller.loading.value ? const CircularProgressIndicator() : Text(controller.isRegister.value ? 'Daftar' : 'Masuk')),
     TextButton(onPressed: () => controller.isRegister.toggle(), child: Text(controller.isRegister.value ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar')),
-    const SizedBox(height: 12), const Text('Catatan: Firebase Authentication harus diaktifkan pada Firebase Console.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
   ]))))));
 }
