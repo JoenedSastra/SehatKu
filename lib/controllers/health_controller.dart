@@ -19,6 +19,7 @@ class HealthController extends GetxController {
   @override
   void onInit() { super.onInit(); refreshAll(); }
   Future<void> refreshAll() async {
+    await _local.adoptLegacyData();
     entries.assignAll(await _local.getEntries());
     bookings.assignAll(await _local.getBookings());
     final goals = await _local.getGoals();
@@ -38,6 +39,15 @@ class HealthController extends GetxController {
     await refreshAll();
     await NotificationService.instance.showReminder(id: DateTime.now().millisecondsSinceEpoch % 100000, title: 'SehatKu tersimpan', body: '$title berhasil dicatat.');
   }
+  Future<void> deleteEntry(int id) async {
+    await _local.deleteEntry(id);
+    await refreshAll();
+  }
+  Future<void> updateEntry(HealthEntry entry) async {
+    await _local.updateEntry(entry);
+    await refreshAll();
+  }
+
   Future<void> saveGoals(int water, int workout) async {
     await _local.updateGoals(water: water, workout: workout);
     await refreshAll();
@@ -45,6 +55,14 @@ class HealthController extends GetxController {
   Future<void> addBooking(String consultant, DateTime date, String note) async {
     await _local.addBooking(consultant: consultant, date: date.toIso8601String(), note: note);
     try { await _cloud.syncBooking(consultant: consultant, date: date, note: note); } catch (_) {}
+    await refreshAll();
+  }
+  Future<void> updateBookingNote(int id, String note) async {
+    await _local.updateBookingNote(id, note);
+    await refreshAll();
+  }
+  Future<void> deleteBooking(int id) async {
+    await _local.deleteBooking(id);
     await refreshAll();
   }
   Future<void> loadExercises() async {
