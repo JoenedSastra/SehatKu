@@ -42,7 +42,17 @@ class BookingScreen extends StatelessWidget {
           contentPadding: const EdgeInsets.all(16),
           leading: const Icon(Icons.event_available),
           title: Text('${b['consultant']}', style: const TextStyle(fontWeight: bold)),
-          subtitle: Text(_date('${b['date']}')),
+          isThreeLine: true,
+          subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_date('${b['date']}')),
+            if (_note(b).isNotEmpty) Text('Catatan: ${_note(b)}'),
+            const SizedBox(height: 4),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              TextButton.icon(style: _compact, onPressed: () => _editNote(context, c, b), icon: const Icon(Icons.edit_outlined, size: 18), label: const Text('Ubah catatan')),
+              const SizedBox(width: 8),
+              TextButton.icon(style: _compact, onPressed: () => _confirmCancel(context, c, b), icon: const Icon(Icons.delete_outline, size: 18), label: const Text('Batalkan')),
+            ]),
+          ]),
           trailing: Chip(label: Text('${b['status']}')),
         )),
     ])));
@@ -51,6 +61,50 @@ class BookingScreen extends StatelessWidget {
   String _date(String raw) {
     final d = DateTime.tryParse(raw);
     return d == null ? raw : DateFormat('dd MMM yyyy').format(d);
+  }
+
+  static final ButtonStyle _compact = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(0, 36),
+      visualDensity: VisualDensity.compact);
+
+  String _note(Map<String, Object?> b) => '${b['note'] ?? ''}'.trim();
+
+  Future<void> _editNote(BuildContext context, HealthController c, Map<String, Object?> b) async {
+    final ctrl = TextEditingController(text: _note(b));
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ubah catatan'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Catatan / keluhan'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    final id = b['id'];
+    if (value != null && id is int) await c.updateBookingNote(id, value);
+  }
+
+  Future<void> _confirmCancel(BuildContext context, HealthController c, Map<String, Object?> b) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan booking?'),
+        content: Text('Jadwal ${b['consultant']} pada ${_date('${b['date']}')} akan dibatalkan.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Tidak')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Batalkan')),
+        ],
+      ),
+    );
+    final id = b['id'];
+    if (ok == true && id is int) await c.deleteBooking(id);
   }
 
   Future<void> _create(BuildContext context, HealthController c, [String initial = 'Konsultan Gizi']) async {
